@@ -1,0 +1,2 @@
+curl -s http://localhost:3030/fetchReviews/dealer/29
+[{"_id":"6b0d4affb72a882d816492db","id":3,"name":"Lion Reames","dealership":29,"review":"Expanded global groupware","purchase":true,"purchase_date":"10/20/2020","car_make":"Mazda","car_model":"MX-5","car_year":2003,"__v":0}]
