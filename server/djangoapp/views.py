@@ -101,3 +101,120 @@ def get_cars(request):
     for car_model in car_models:
         cars.append({"CarModel": car_model.name, "CarMake": car_model.car_make.name})
     return JsonResponse({"CarModels": cars})
+
+
+def get_dealers(request, state=None):
+    from pathlib import Path
+    import json
+
+    data_file = Path(__file__).resolve().parent.parent / "database" / "data" / "dealerships.json"
+
+    try:
+        with open(data_file, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        dealers = data["dealerships"]
+
+        if state and state.lower() != "all":
+            dealers = [
+                dealer for dealer in dealers
+                if dealer["state"].lower() == state.lower()
+            ]
+
+        return JsonResponse({
+            "status": 200,
+            "dealers": dealers
+        })
+
+    except Exception as error:
+        return JsonResponse({
+            "status": 500,
+            "error": str(error)
+        }, status=500)
+
+
+def get_dealer_details(request, dealer_id):
+    from pathlib import Path
+
+    data_file = Path(__file__).resolve().parent.parent / "database" / "data" / "dealerships.json"
+
+    try:
+        with open(data_file, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        dealers = [
+            dealer for dealer in data["dealerships"]
+            if int(dealer["id"]) == int(dealer_id)
+        ]
+
+        return JsonResponse({
+            "status": 200,
+            "dealer": dealers
+        })
+
+    except Exception as error:
+        return JsonResponse({"status": 500, "error": str(error)}, status=500)
+
+
+def get_dealer_reviews(request, dealer_id):
+    from pathlib import Path
+
+    data_file = Path(__file__).resolve().parent.parent / "database" / "data" / "reviews.json"
+
+    try:
+        with open(data_file, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        reviews = [
+            review for review in data["reviews"]
+            if int(review["dealership"]) == int(dealer_id)
+        ]
+
+        return JsonResponse({
+            "status": 200,
+            "reviews": reviews
+        })
+
+    except Exception as error:
+        return JsonResponse({"status": 500, "error": str(error)}, status=500)
+
+
+@csrf_exempt
+def add_review(request):
+    from pathlib import Path
+    from django.http import JsonResponse
+
+    if request.method != "POST":
+        return JsonResponse({"status": 405, "error": "POST required"}, status=405)
+
+    data_file = Path(__file__).resolve().parent.parent / "database" / "data" / "reviews.json"
+
+    try:
+        data = json.loads(request.body)
+        with open(data_file, "r", encoding="utf-8") as file:
+            reviews_data = json.load(file)
+
+        reviews = reviews_data["reviews"]
+        new_id = max((int(r["id"]) for r in reviews), default=0) + 1
+
+        new_review = {
+            "id": new_id,
+            "name": data["name"],
+            "dealership": int(data["dealership"]),
+            "review": data["review"],
+            "purchase": data["purchase"],
+            "purchase_date": data["purchase_date"],
+            "car_make": data["car_make"],
+            "car_model": data["car_model"],
+            "car_year": int(data["car_year"])
+        }
+
+        reviews.append(new_review)
+
+        with open(data_file, "w", encoding="utf-8") as file:
+            json.dump(reviews_data, file, indent=2, ensure_ascii=False)
+
+        return JsonResponse({"status": 200, "review": new_review})
+
+    except Exception as error:
+        return JsonResponse({"status": 500, "error": str(error)}, status=500)
